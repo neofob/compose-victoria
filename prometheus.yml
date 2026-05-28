@@ -1,0 +1,21 @@
+---
+# scrape targets
+
+# Example config for pve exporter
+scrape_configs:
+  - job_name: 'pve'
+    static_configs:
+      - targets:
+        - 192.168.42.2  # Your Proxmox Node IP
+        - 192.168.42.3  # Another Proxmox Node
+    metrics_path: /pve
+    params:
+      module: [default]
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      - target_label: __address__
+        replacement: pve-exporter:9221  # The address/port where the exporter is running
+

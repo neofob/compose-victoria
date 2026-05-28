@@ -1,0 +1,64 @@
+---
+# Swiss Army victoria-metrics stack
+#
+
+services:
+  vmagent:
+    hostname: vmagent
+    container_name: vmagent
+    image: "victoriametrics/vmagent:${VM_TAG}"
+    depends_on:
+      - "victoriametrics"
+    ports:
+      - 8429:8429
+      - 8089:8089
+    volumes:
+      - vmagentdata:/vmagentdata
+      - ./config/prometheus-targets.yml:/etc/prometheus/prometheus.yml:rw
+    command:
+      - "--promscape.config=/etc/prometheus/prometheus.yml"
+      - "--remoteWrite.url=http://victoriametrics:8428/api/v1/write"
+    restart: always
+
+  victoriametrics:
+    hostname: victoriametrics
+    container_name: victoriametrics
+    image: victoriametrics/victoria-metrics:${VM_TAG}
+    ports:
+      - 8428:8428
+    volumes:
+      - vmdata:/storage
+    command:
+      - "--storageDataPath=/storage"
+      - "--httpListenAddr=:8428"
+      - "--influxListenAddr=:8089"
+    restart: always
+
+  grafana:
+    hostname: grafana
+    container_name: grafana
+    image: grafana/grafana:latest
+    ports:
+      - 3000:3000
+    volumes:
+      - grafanadata:/var/lib/grafana
+      - ./provisioning/datasources/prometheus-datasource/single.yml:/etc/grafana/provisioning/datasource/single.yml
+      - ./provisioning/dashboards:/etc/grafana/provisioning/dashboards
+      - ./dashboards/victoriametrics.json:/var/lib/grafana/dashboard/vm.json
+      - ./dashboards/vmagent.json:/var/lib/grafana/dashboard/vmagent.json
+      - ./dashboards/vmalert.json:/var/lib/grafana/dashboard/vmalert.json
+
+  pve-exporter:
+    hostname: pve-exporter
+    container_name: pve-exporter
+    image: prompve/prometheus-pve-exporter:latest
+    # can be disabled because vmagent scrape it from docker network
+    #ports:
+    #  - 9221:9221
+    volumes:
+      - ./pve-exporter/pve.yml:/etc/pve.yml
+
+volumes:
+  vmagentdata: {}
+  vmdata: {}
+  grafanadata: {}

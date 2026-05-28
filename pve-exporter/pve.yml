@@ -1,0 +1,7 @@
+# user: pve-exporter
+# Add PVEAuditor to pve-exporter
+default:
+  user: pve-exporter@pve
+  token_name: monitoring
+  token_value: "YourCrypticToekenHier"
+  verify_ssl: false
